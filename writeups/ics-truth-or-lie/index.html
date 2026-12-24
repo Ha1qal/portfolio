@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Truth or Lie (ICS CTF) | Ha1qal</title>
+<meta name="description" content="Winning a guessing game by solving subset sum with meet-in-the-middle.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/ics-truth-or-lie/">
+<meta property="og:type" content="article"><meta property="og:title" content="Truth or Lie (ICS CTF) | Ha1qal"><meta property="og:description" content="Winning a guessing game by solving subset sum with meet-in-the-middle."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/ics-truth-or-lie/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article><header><p class="meta"><a href="/portfolio/writeups/#ics">ICS CTF</a></p><h1>Truth or Lie</h1><p class="lede">Winning a guessing game by solving subset sum with meet-in-the-middle.</p><p class="meta">Crypto<i></i><time datetime="2025-07-01">1 Jul 2025</time><i></i>1 min read</p></header>
+<div class="prose">
+<p>This is cypto challenge that we need to guess the question given by the server so the solution is a script I create below</p>
+<div class="code"><div class="bar"><span>python</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code><span class="hljs-keyword">from</span> pwn <span class="hljs-keyword">import</span> remote
+<span class="hljs-keyword">import</span> itertools
+<span class="hljs-keyword">import</span> ast
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">solve_subset_sum</span>(<span class="hljs-params">r, target</span>):
+    n = <span class="hljs-built_in">len</span>(r)
+    half = n // <span class="hljs-number">2</span>
+    left = r[:half]
+    right = r[half:]
+
+    left_map = {}
+    <span class="hljs-keyword">for</span> bits <span class="hljs-keyword">in</span> itertools.<span class="hljs-title function_ invoke__">product</span>([<span class="hljs-number">0</span>, <span class="hljs-number">1</span>], repeat=<span class="hljs-built_in">len</span>(left)):
+        s = <span class="hljs-built_in">sum</span>(x*b <span class="hljs-keyword">for</span> x, b <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(left, bits))
+        left_map[s] = bits
+
+    <span class="hljs-keyword">for</span> bits <span class="hljs-keyword">in</span> itertools.<span class="hljs-title function_ invoke__">product</span>([<span class="hljs-number">0</span>, <span class="hljs-number">1</span>], repeat=<span class="hljs-built_in">len</span>(right)):
+        s = <span class="hljs-built_in">sum</span>(x*b <span class="hljs-keyword">for</span> x, b <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(right, bits))
+        complement = target - s
+        <span class="hljs-keyword">if</span> complement <span class="hljs-keyword">in</span> left_map:
+            <span class="hljs-keyword">return</span> <span class="hljs-built_in">list</span>(left_map[complement]) + <span class="hljs-built_in">list</span>(bits)
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">None</span>
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">main</span>():
+    io = remote(<span class="hljs-string">&#x27;152.42.220.146&#x27;</span>, <span class="hljs-number">18303</span>)
+
+    <span class="hljs-comment"># Read until &quot;Game session:&quot; line</span>
+    <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
+        line = io.<span class="hljs-title function_ invoke__">recvline</span>(timeout=<span class="hljs-number">5</span>)
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> line:
+            <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Connection closed unexpectedly.&quot;</span>)
+            <span class="hljs-keyword">return</span>
+        text = line.<span class="hljs-title function_ invoke__">decode</span>()
+        <span class="hljs-built_in">print</span>(text.<span class="hljs-title function_ invoke__">strip</span>())
+        <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;Game session:&quot;</span> <span class="hljs-keyword">in</span> text:
+            session_line = text[text.<span class="hljs-title function_ invoke__">find</span>(<span class="hljs-string">&quot;Game session:&quot;</span>) + <span class="hljs-built_in">len</span>(<span class="hljs-string">&quot;Game session:&quot;</span>):].<span class="hljs-title function_ invoke__">strip</span>()
+            <span class="hljs-keyword">break</span>
+
+    <span class="hljs-comment"># Read more lines until we find closing &#x27;}&#x27; of the dict</span>
+    session_str = session_line
+    <span class="hljs-keyword">while</span> <span class="hljs-string">&#x27;}&#x27;</span> <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> session_str:
+        line = io.<span class="hljs-title function_ invoke__">recvline</span>(timeout=<span class="hljs-number">5</span>)
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> line:
+            <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Connection closed unexpectedly while reading session dict.&quot;</span>)
+            <span class="hljs-keyword">return</span>
+        session_str += line.<span class="hljs-title function_ invoke__">decode</span>().<span class="hljs-title function_ invoke__">strip</span>()
+
+    <span class="hljs-comment"># Now session_str contains the full dictionary string like:</span>
+    <span class="hljs-comment"># {&#x27;r&#x27;: [1146115759444890, 2096138266323534, ...], &#x27;sum&#x27;: 123456789}</span>
+    <span class="hljs-comment"># Use ast.literal_eval for safe parsing</span>
+    <span class="hljs-keyword">try</span>:
+        session_dict = ast.<span class="hljs-title function_ invoke__">literal_eval</span>(session_str)
+    <span class="hljs-keyword">except</span> Exception <span class="hljs-keyword">as</span> e:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Failed to parse session dictionary:&quot;</span>, e)
+        <span class="hljs-keyword">return</span>
+
+    r = session_dict.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&#x27;r&#x27;</span>)
+    target = session_dict.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&#x27;sum&#x27;</span>)
+
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Parsed r (length <span class="hljs-subst">{<span class="hljs-built_in">len</span>(r)}</span>) and sum = <span class="hljs-subst">{target}</span>&quot;</span>)
+
+    ans = solve_subset_sum(r, target)
+    <span class="hljs-keyword">if</span> ans <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;No solution found for subset sum.&quot;</span>)
+        <span class="hljs-keyword">return</span>
+
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Solved ans: <span class="hljs-subst">{ans}</span>&quot;</span>)
+
+    n = <span class="hljs-built_in">len</span>(r)
+    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n):
+        <span class="hljs-comment"># Read statement line</span>
+        statement_line = io.<span class="hljs-title function_ invoke__">recvline</span>(timeout=<span class="hljs-number">5</span>).<span class="hljs-title function_ invoke__">decode</span>().<span class="hljs-title function_ invoke__">strip</span>()
+        <span class="hljs-built_in">print</span>(statement_line)
+
+        <span class="hljs-comment"># Prompt line (guess)</span>
+        io.<span class="hljs-title function_ invoke__">recvuntil</span>(<span class="hljs-string">&quot;guess if I&#x27;m lying (yes/no):&quot;</span>)
+        guess = <span class="hljs-string">&quot;yes\n&quot;</span> <span class="hljs-keyword">if</span> ans[i] == <span class="hljs-number">1</span> <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;no\n&quot;</span>
+        io.<span class="hljs-title function_ invoke__">send</span>(guess)
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;Sent guess: <span class="hljs-subst">{guess.strip()}</span>&quot;</span>)
+
+        <span class="hljs-comment"># Response line (Correct/Wrong)</span>
+        response = io.<span class="hljs-title function_ invoke__">recvline</span>(timeout=<span class="hljs-number">5</span>).<span class="hljs-title function_ invoke__">decode</span>().<span class="hljs-title function_ invoke__">strip</span>()
+        <span class="hljs-built_in">print</span>(response)
+
+    <span class="hljs-comment"># Read final output (flag or result)</span>
+    final_output = io.<span class="hljs-title function_ invoke__">recvall</span>(timeout=<span class="hljs-number">5</span>).<span class="hljs-title function_ invoke__">decode</span>()
+    <span class="hljs-built_in">print</span>(final_output)
+
+<span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
+    main()
+
+</code></pre></div>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/ics-bank/"><small>Previous</small>Bank</a><a href="/portfolio/writeups/ics-mindfulness/"><small>Next</small>Mindfulness</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

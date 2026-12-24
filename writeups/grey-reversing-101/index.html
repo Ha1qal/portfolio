@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reversing 101 (GreyCTF 2025) | Ha1qal</title>
+<meta name="description" content="A guided first crackme: strlen, gdb, and RC4 with a known key.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/grey-reversing-101/">
+<meta property="og:type" content="article"><meta property="og:title" content="Reversing 101 (GreyCTF 2025) | Ha1qal"><meta property="og:description" content="A guided first crackme: strlen, gdb, and RC4 with a known key."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/grey-reversing-101/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article class="wide"><header><p class="meta"><a href="/portfolio/writeups/#grey">GreyCTF 2025</a></p><h1>Reversing 101</h1><p class="lede">A guided first crackme: strlen, gdb, and RC4 with a known key.</p><p class="meta">Reversing<i></i><time datetime="2025-06-06">6 Jun 2025</time><i></i>1 min read</p></header>
+<details class="toc"><summary>On this page</summary><nav aria-label="On this page"><ol><li><a href="#1-disassemble-in-gdb">1. Disassemble in gdb</a></li><li><a href="#2-what-function-a-does">2. What Function a Does</a></li><li><a href="#3-disassemble-in-ghidra-and-go-to-the-main-function">3. Disassemble in Ghidra and go to the main function</a></li><li><a href="#4-function-b">4. Function b</a></li><li><a href="#5-analyze-the-c-function-and-it-will-come-out-as-rc4-encryption">5. Analyze the c function and it will come out as RC4 encryption.</a></li><li><a href="#6-with-all-the-hint-given-in-the-question">6. With all the hint given in the question:</a></li></ol></nav></details><div class="prose">
+<p><a class="shot" href="/portfolio/assets/img/cb5b8e23.webp"><img src="/portfolio/assets/img/cb5b8e23.webp" width="492" height="463" alt="Screenshot 1: Reversing 101" decoding="async"></a></p>
+<p><a class="shot" href="/portfolio/assets/img/8e528f1b.webp"><img src="/portfolio/assets/img/8e528f1b.webp" width="1261" height="641" alt="Screenshot 2: Reversing 101" loading="lazy" decoding="async"></a></p>
+<p><code>grey{solv3d_m1_f1r5t_r3v_ch4lleng3_heh3}</code></p>
+<h2 id="1-disassemble-in-gdb"><a href="#1-disassemble-in-gdb">1. Disassemble in gdb</a></h2>
+<p><a class="shot" href="/portfolio/assets/img/fb74dd9e.webp"><img src="/portfolio/assets/img/fb74dd9e.webp" width="290" height="85" alt="Screenshot 3: Reversing 101" loading="lazy" decoding="async"></a></p>
+<h2 id="2-what-function-a-does"><a href="#2-what-function-a-does">2. What Function a Does</a></h2>
+<p>Input: A pointer to a null-terminated string (char *str).</p>
+<p>Process:</p>
+<p>Checks if the first byte is \0, returns 0 if so.</p>
+<p>Otherwise, loops through the string byte-by-byte until it hits \0.</p>
+<p>Counts how many bytes it passed through.</p>
+<p>Output: The number of non-null bytes = string length.</p>
+<p>🔁 Equivalent libc Function<br><code>strlen()</code> — it does exactly what this function is doing.</p>
+<p>Function a is a manual reimplementation of strlen</p>
+<h2 id="3-disassemble-in-ghidra-and-go-to-the-main-function"><a href="#3-disassemble-in-ghidra-and-go-to-the-main-function">3. Disassemble in Ghidra and go to the main function</a></h2>
+<p>Call Function a()</p>
+<div class="code"><div class="bar"><span>c</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>iVar1 = a(&amp;local_118);   <span class="hljs-comment">// calls a() with the input string</span>
+<span class="hljs-keyword">if</span> (iVar1 == <span class="hljs-number">0xf</span>) {</code></pre></div>
+<p>Checks if the return value is 0xf (decimal 15).</p>
+<h2 id="4-function-b"><a href="#4-function-b">4. Function b</a></h2>
+<div class="code"><div class="bar"><span>bash</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>(gdb) <span class="hljs-built_in">break</span> b
+Note: breakpoints 1 and 2 also <span class="hljs-built_in">set</span> at pc 0x40121f.
+Breakpoint 3 at 0x40121f
+(gdb) run
+Starting program: /home/ha1qal/chal
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library <span class="hljs-string">&quot;/lib/x86_64-linux-gnu/libthread_db.so.1&quot;</span>.
+please input the correct password: aaaaaaaaaaaaaaa
+
+Breakpoint 1, 0x000000000040121f <span class="hljs-keyword">in</span> b ()
+(gdb) finish
+Run till <span class="hljs-built_in">exit</span> from <span class="hljs-comment">#0  0x000000000040121f in b ()</span>
+0x0000000000402f7b <span class="hljs-keyword">in</span> main ()
+(gdb) <span class="hljs-built_in">print</span> <span class="hljs-variable">$rax</span>
+<span class="hljs-variable">$1</span> = <span class="hljs-attr">-4477118353284162001</span>
+(gdb)</code></pre></div>
+<p>Let&#39;s convert it to unsigned 64-bit and also to hex:<br>2^64 = 18446744073709551616<br>Unsigned_value = 18446744073709551616 - 4477118353284162001<br>= 13969625720425389615</p>
+<h2 id="5-analyze-the-c-function-and-it-will-come-out-as-rc4-encryption"><a href="#5-analyze-the-c-function-and-it-will-come-out-as-rc4-encryption">5. Analyze the c function and it will come out as RC4 encryption.</a></h2>
+<h2 id="6-with-all-the-hint-given-in-the-question"><a href="#6-with-all-the-hint-given-in-the-question">6. With all the hint given in the question:</a></h2>
+<p>-key = 13969625720425389615 (from question 3)<br>-cyphertext = d158158aeeb5bb520c6ba4ab6d7db7(got from enc function)</p>
+<p><a class="shot" href="/portfolio/assets/img/6c354942.webp"><img src="/portfolio/assets/img/6c354942.webp" width="848" height="409" alt="Screenshot 4: Reversing 101" loading="lazy" decoding="async"></a></p>
+<p>-encryption method = RC4 encryption</p>
+<div class="code"><div class="bar"><span>python</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code><span class="hljs-keyword">from</span> Crypto.Cipher <span class="hljs-keyword">import</span> ARC4
+
+<span class="hljs-comment"># The ciphertext you provided</span>
+ciphertext = <span class="hljs-built_in">bytes</span>.<span class="hljs-title function_ invoke__">fromhex</span>(<span class="hljs-string">&#x27;d158158aeeb5bb520c6ba4ab6d7db7&#x27;</span>)
+
+<span class="hljs-comment"># The number you gave, converted to 8 bytes in little endian</span>
+key_num = <span class="hljs-number">13969625720425389615</span>
+key = key_num.<span class="hljs-title function_ invoke__">to_bytes</span>(<span class="hljs-number">8</span>, byteorder=<span class="hljs-string">&#x27;little&#x27;</span>)
+
+rc4 = ARC4.<span class="hljs-title function_ invoke__">new</span>(key)
+plaintext = rc4.<span class="hljs-title function_ invoke__">decrypt</span>(ciphertext)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Decrypted password:&quot;</span>, plaintext)</code></pre></div>
+<p>Decrypted password: b&#39;honk-mimimimimi&#39;</p>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/grey-uwusignatures/"><small>Previous</small>Uwusignatures</a><a href="/portfolio/writeups/grey-connection-issues/"><small>Next</small>Connection Issues</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

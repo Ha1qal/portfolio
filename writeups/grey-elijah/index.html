@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elijah's Sequential CTF (GreyCTF 2025) | Ha1qal</title>
+<meta name="description" content="A small dynamic programming problem.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/grey-elijah/">
+<meta property="og:type" content="article"><meta property="og:title" content="Elijah's Sequential CTF (GreyCTF 2025) | Ha1qal"><meta property="og:description" content="A small dynamic programming problem."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/grey-elijah/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article><header><p class="meta"><a href="/portfolio/writeups/#grey">GreyCTF 2025</a></p><h1>Elijah's Sequential CTF</h1><p class="lede">A small dynamic programming problem.</p><p class="meta">Misc<i></i><time datetime="2025-06-06">6 Jun 2025</time><i></i>1 min read</p></header>
+<div class="prose">
+<p>Category: Misc<br>Challenge Name: Elijah&#39;s Sequential Ctf</p>
+<div class="code"><div class="bar"><span>c</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;bits/stdc++.h&gt;</span></span>
+using namespace std;
+
+<span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">()</span> {
+    ios::sync_with_stdio(<span class="hljs-literal">false</span>);
+    cin.tie(nullptr);
+
+    <span class="hljs-type">int</span> n;
+    cin &gt;&gt; n;
+    vector&lt;<span class="hljs-type">int</span>&gt; <span class="hljs-title function_">a</span><span class="hljs-params">(n)</span>;
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> &amp;x : a) cin &gt;&gt; x;
+
+    <span class="hljs-type">int</span> dp[<span class="hljs-number">3</span>] = {<span class="hljs-number">-1000000000</span>, <span class="hljs-number">-1000000000</span>, <span class="hljs-number">-1000000000</span>}; <span class="hljs-comment">// use int literal</span>
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> cat : a) {
+        <span class="hljs-comment">// Copy current value to compare later</span>
+        <span class="hljs-type">int</span> val0 = dp[<span class="hljs-number">0</span>], val1 = dp[<span class="hljs-number">1</span>], val2 = dp[<span class="hljs-number">2</span>];
+
+        <span class="hljs-comment">// Start new sequence at current category</span>
+        dp[cat] = max(dp[cat], <span class="hljs-number">0</span>);
+
+        <span class="hljs-keyword">if</span> (cat == <span class="hljs-number">0</span>) {
+            dp[<span class="hljs-number">0</span>] = max({dp[<span class="hljs-number">0</span>], val1 + <span class="hljs-number">4</span>, val2 + <span class="hljs-number">1</span>});
+        } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (cat == <span class="hljs-number">1</span>) {
+            dp[<span class="hljs-number">1</span>] = max({dp[<span class="hljs-number">1</span>], val0 + <span class="hljs-number">2</span>, val2 + <span class="hljs-number">6</span>});
+        } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (cat == <span class="hljs-number">2</span>) {
+            dp[<span class="hljs-number">2</span>] = max({dp[<span class="hljs-number">2</span>], val0 + <span class="hljs-number">3</span>, val1 + <span class="hljs-number">5</span>});
+        }
+    }
+
+    cout &lt;&lt; *max_element(dp, dp + <span class="hljs-number">3</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    cout.flush();
+}
+
+<span class="hljs-meta">#grey{1m_s0m3whaT_oF_4_c0mp3tit1vE_pR0gramm3R_mYsELF}</span></code></pre></div>
+<p>Run with the python file given and the c file we created to solve the math problem in the python file.</p>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/grey-connection-issues/"><small>Previous</small>Connection Issues</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

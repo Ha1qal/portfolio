@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDK (GreyCTF 2025) | Ha1qal</title>
+<meta name="description" content="Two zero-knowledge transcripts leak different square roots, and that factors N.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/grey-idk/">
+<meta property="og:type" content="article"><meta property="og:title" content="IDK (GreyCTF 2025) | Ha1qal"><meta property="og:description" content="Two zero-knowledge transcripts leak different square roots, and that factors N."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/grey-idk/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article class="wide"><header><p class="meta"><a href="/portfolio/writeups/#grey">GreyCTF 2025</a></p><h1>IDK</h1><p class="lede">Two zero-knowledge transcripts leak different square roots, and that factors N.</p><p class="meta">Crypto<i></i><time datetime="2025-06-06">6 Jun 2025</time><i></i>2 min read</p></header>
+<details class="toc"><summary>On this page</summary><nav aria-label="On this page"><ol><li><a href="#challenge-summary">Challenge Summary</a></li><li><a href="#analysis">Analysis</a></li><li><a href="#1-understanding-the-rsa-setup">1. Understanding the RSA Setup</a></li><li><a href="#2-understanding-the-proof-protocol">2. Understanding the Proof Protocol</a></li><li><a href="#key-insight">Key Insight</a></li><li><a href="#exploit-recovering-p-and-q">Exploit: Recovering p and q</a></li><li><a href="#recovered-prime">Recovered Prime</a></li><li><a href="#final-step-rsa-decryption">Final Step: RSA Decryption</a></li><li><a href="#conclusion">Conclusion</a></li></ol></nav></details><div class="prose">
+<p><a class="shot" href="/portfolio/assets/img/b392507c.webp"><img src="/portfolio/assets/img/b392507c.webp" width="495" height="464" alt="Screenshot 1: IDK" decoding="async"></a></p>
+<h2 id="challenge-summary"><a href="#challenge-summary">Challenge Summary</a></h2>
+<p>We were given 5 files:</p>
+<p>Message.txt: Contains RSA public key (N, e) and a ciphertext c</p>
+<p>Dump1.txt and dump2.txt: Each contains hundreds of hex values and begin with the line 746869735f69735f615f736563726574 — which is hex for this_is_a_secret</p>
+<p>Prover.py: Script that performs a zero-knowledge proof protocol using p, q, and F_bytes = b&#39;this_is_a_secret&#39;</p>
+<p>Verifier.py: Confirms correctness of a proof without knowing p and q</p>
+<p>Our goal was to decrypt the ciphertext encrypted under RSA using an unknown private key.</p>
+<h2 id="analysis"><a href="#analysis">Analysis</a></h2>
+<h2 id="1-understanding-the-rsa-setup"><a href="#1-understanding-the-rsa-setup">1. Understanding the RSA Setup</a></h2>
+<p>Message.txt gave us:</p>
+<p>617-digit RSA modulus N</p>
+<p>Standard public exponent e = 65537</p>
+<p>Ciphertext c</p>
+<p>This fits a standard RSA encryption: <code>c = m^e mod N</code></p>
+<p>But N is too large to factor directly, and the prover.py uses fake primes (p = q = 1337), so they’re no help.</p>
+<h2 id="2-understanding-the-proof-protocol"><a href="#2-understanding-the-proof-protocol">2. Understanding the Proof Protocol</a></h2>
+<p>The prover.py script constructs a zero-knowledge proof based on a secret value F_bytes = b&#39;this_is_a_secret&#39;, which is used to:</p>
+<p>Deterministically generate values rho_i and theta_j using SHA256</p>
+<p>Compute roots modulo N using p, q, and Tonelli–Shanks</p>
+<p>Construct two lists:</p>
+<p>Sigmas: roots of rho_i</p>
+<p>Mus: square roots of theta_j, or 0</p>
+<p>These values are sent to a verifier that only knows N and F_bytes, to confirm the prover has the secret key without leaking it.</p>
+<h2 id="key-insight"><a href="#key-insight">Key Insight</a></h2>
+<p>Both dump1.txt and dump2.txt start with the same hex string:</p>
+<p><code>746869735f69735f615f736563726574 → b&#39;this_is_a_secret&#39;</code></p>
+<p>That means both dumps came from the same challenge session with the same inputs. The only variation is the random bit flip that may flip the sign of a square root.</p>
+<p>So: the two dumps likely contain different roots for the same values.</p>
+<h2 id="exploit-recovering-p-and-q"><a href="#exploit-recovering-p-and-q">Exploit: Recovering p and q</a></h2>
+<p>This is a classic RSA vulnerability:</p>
+<p>If you know two different square roots <code>a</code> and <code>b</code> of the same value mod N, then <code>gcd(a - b, N)</code> gives a prime factor.</p>
+<h2 id="recovered-prime"><a href="#recovered-prime">Recovered Prime</a></h2>
+<p>P = 14226023...5801 (617-bit number)<br>Q = N // p</p>
+<h2 id="final-step-rsa-decryption"><a href="#final-step-rsa-decryption">Final Step: RSA Decryption</a></h2>
+<p><a class="shot" href="/portfolio/assets/img/2165a43e.webp"><img src="/portfolio/assets/img/2165a43e.webp" width="833" height="359" alt="Screenshot 2: IDK" loading="lazy" decoding="async"></a></p>
+<p><code>grey{how_i_swear_you_shouldve_had_0_knowledge}</code></p>
+<h2 id="conclusion"><a href="#conclusion">Conclusion</a></h2>
+<p>The challenge was a great exercise in exploiting ZKP transcripts and understanding how leaking alternate square roots can fatally compromise RSA. Even though the zero-knowledge protocol is sound, reusing the same parameters (F_bytes) and leaking multiple runs gave just enough info to break the system.</p>
+<p>All vibe solved with ChatGPT.</p>
+</div>
+<nav class="pager" aria-label="More from this section"><span></span><a href="/portfolio/writeups/grey-uwusignatures/"><small>Next</small>Uwusignatures</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

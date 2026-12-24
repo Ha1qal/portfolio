@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In the Dark for Light (N3XT L3V3L CTF) | Ha1qal</title>
+<meta name="description" content="Agent codes and a secret key, all sitting in the output of strings.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/n3xt-in-the-dark/">
+<meta property="og:type" content="article"><meta property="og:title" content="In the Dark for Light (N3XT L3V3L CTF) | Ha1qal"><meta property="og:description" content="Agent codes and a secret key, all sitting in the output of strings."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/n3xt-in-the-dark/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article><header><p class="meta"><a href="/portfolio/writeups/#n3xt">N3XT L3V3L CTF</a></p><h1>In the Dark for Light</h1><p class="lede">Agent codes and a secret key, all sitting in the output of strings.</p><p class="meta">Reversing<i></i><time datetime="2025-08-26">26 Aug 2025</time><i></i>1 min read</p></header>
+<div class="prose">
+<p><a class="shot" href="/portfolio/assets/img/694f2d35.webp"><img src="/portfolio/assets/img/694f2d35.webp" width="503" height="704" alt="Screenshot 1: In the Dark for Light" decoding="async"></a></p>
+<div class="code"><div class="bar"><span>bash</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>strings <span class="hljs-attr">-t</span> x panel
+
+ 4008 freedom
+   4010 Enter agent code:
+   4022 Your code is wrong!
+   4038 Welcome to Majlis control panel!
+   4059 [1] Create a new bomb!
+   4070 [2] Defuse all bombs! (admin only)
+   4093 [3] Exit
+   409c Enter option:
+   40b0 OK! Created new bomb! Everything <span class="hljs-keyword">for</span> Liberty!
+   40de Enter secret key:
+   40f0 Key is wrong!
+   4100 OK! We defuse all bombs! Everything <span class="hljs-keyword">for</span> Humanity!
+   4132 n3xt{
+   4138 _1s_0ur_boss_and_
+   414a _1s_0ur_dest1nat1on!}
+   4160 Sorry, You are not admin!
+   417a Bye <span class="hljs-built_in">bye</span>...
+   4185 You choose wrong option!
+   41a0 basic_string: construction from null is not valid
+   41d8 cannot create std::vector larger than max_size()
+   4210 zohrab_13
+   421a murad_00
+   4223 vusal_41
+   422c parviz_777
+   4237 rufat_2</code></pre></div>
+<p>Run the program</p>
+<div class="code"><div class="bar"><span>bash</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>✦ ❯ ./panel
+Enter agent code:parviz_777
+Welcome to Majlis control panel!
+[1] Create a new bomb!
+[2] Defuse all bombs! (admin only)
+[3] Exit
+Enter option:2
+Enter secret key:freedom
+OK! We defuse all bombs! Everything <span class="hljs-keyword">for</span> Humanity!
+
+n3xt{parviz_777_1s_0ur_boss_and_freedom_1s_0ur_dest1nat1on!}</code></pre></div>
+<p><strong>Flag:</strong> <code>n3xt{parviz_777_1s_0ur_boss_and_freedom_1s_0ur_dest1nat1on!}</code></p>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/n3xt-bypass-password/"><small>Previous</small>Bypass Password</a><a href="/portfolio/writeups/n3xt-vault-door/"><small>Next</small>Vault Door</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sultan Yang Hilang (3108 CTF: Kembara Tuah) | Ha1qal</title>
+<meta name="description" content="Finding the missing Sultan of Kelantan with Burp Suite.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/3108-sultan-yang-hilang/">
+<meta property="og:type" content="article"><meta property="og:title" content="Sultan Yang Hilang (3108 CTF: Kembara Tuah) | Ha1qal"><meta property="og:description" content="Finding the missing Sultan of Kelantan with Burp Suite."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/3108-sultan-yang-hilang/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article><header><p class="meta"><a href="/portfolio/writeups/#kembara">3108 CTF: Kembara Tuah</a></p><h1>Sultan Yang Hilang</h1><p class="lede">Finding the missing Sultan of Kelantan with Burp Suite.</p><p class="meta">Web<i></i><time datetime="2025-05-13">13 May 2025</time><i></i>1 min read</p></header>
+<div class="prose">
+<p>Soalan:<br>Berikut merupakan senarai pemerintahan Sultan-Sultan Kelantan, yang telah memimpin negeri ini sejak abad ke-18. Setiap Sultan membawa kisah dan peranannya yang tersendiri dalam membentuk sejarah Kelantan. Namun, terdapat Sultan yang hilang dari senarai ini.<br><a href="https://f2add8dd3a.bahterasiber.my/">https://f2add8dd3a.bahterasiber.my/</a></p>
+<p>From here I search for the missing sultan and that is sultan Muhammad III and I inspect and found the date of the pemerintahan</p>
+<p><a class="shot" href="/portfolio/assets/img/b44638b8.webp"><img src="/portfolio/assets/img/b44638b8.webp" width="940" height="415" alt="Screenshot 1: Sultan Yang Hilang" decoding="async"></a></p>
+<p>So I decided to use Burp Suite</p>
+<p><a class="shot" href="/portfolio/assets/img/e9f00fef.webp"><img src="/portfolio/assets/img/e9f00fef.webp" width="694" height="392" alt="Screenshot 2: Sultan Yang Hilang" loading="lazy" decoding="async"></a></p>
+<p>From here it forward with the date like get /api/vl/sultan/1795 so I change to /1889 the date sultan III and look for the details in https history</p>
+<p><a class="shot" href="/portfolio/assets/img/001db2e3.webp"><img src="/portfolio/assets/img/001db2e3.webp" width="940" height="660" alt="Screenshot 3: Sultan Yang Hilang" loading="lazy" decoding="async"></a></p>
+<p>And found the flag <code>3108{Putera_sulong_Sultan_Ahmad}</code></p>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/3108-tanpa-nama-3/"><small>Previous</small>Tanpa Nama 3</a><a href="/portfolio/writeups/3108-wordle-bahasa-utaqa/"><small>Next</small>Wordle Bahasa Utaqa</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

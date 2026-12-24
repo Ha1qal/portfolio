@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Common Ground (N3XT L3V3L CTF) | Ha1qal</title>
+<meta name="description" content="Two RSA mistakes in one: a common modulus attack for the AES key, then Håstad broadcast.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/n3xt-common-ground/">
+<meta property="og:type" content="article"><meta property="og:title" content="Common Ground (N3XT L3V3L CTF) | Ha1qal"><meta property="og:description" content="Two RSA mistakes in one: a common modulus attack for the AES key, then Håstad broadcast."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/n3xt-common-ground/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article><header><p class="meta"><a href="/portfolio/writeups/#n3xt">N3XT L3V3L CTF</a></p><h1>Common Ground</h1><p class="lede">Two RSA mistakes in one: a common modulus attack for the AES key, then Håstad broadcast.</p><p class="meta">Crypto<i></i><time datetime="2025-08-26">26 Aug 2025</time><i></i>4 min read</p></header>
+<div class="prose">
+<p><a class="shot" href="/portfolio/assets/img/30ad2fce.webp"><img src="/portfolio/assets/img/30ad2fce.webp" width="602" height="521" alt="Screenshot 1: Common Ground" decoding="async"></a></p>
+<div class="code"><div class="bar"><span>python</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code><span class="hljs-comment">#!/usr/bin/env python3</span>
+<span class="hljs-keyword">import</span> re
+<span class="hljs-keyword">import</span> socket
+<span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+<span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> Tuple
+
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-keyword">from</span> Crypto.Cipher <span class="hljs-keyword">import</span> AES
+<span class="hljs-keyword">except</span> ImportError <span class="hljs-keyword">as</span> e:
+    <span class="hljs-keyword">raise</span> SystemExit(<span class="hljs-string">&quot;PyCryptodome is required. Install with: pip install pycryptodome&quot;</span>) <span class="hljs-keyword">from</span> e
+
+
+HOST = <span class="hljs-string">&quot;185.207.251.177&quot;</span>
+PORT = <span class="hljs-number">1400</span>
+
+BANNER_KEYS = [
+    <span class="hljs-string">&quot;N_common&quot;</span>, <span class="hljs-string">&quot;e1&quot;</span>, <span class="hljs-string">&quot;c1&quot;</span>, <span class="hljs-string">&quot;e2&quot;</span>, <span class="hljs-string">&quot;c2&quot;</span>,
+    <span class="hljs-string">&quot;N1&quot;</span>, <span class="hljs-string">&quot;C1&quot;</span>,
+    <span class="hljs-string">&quot;N2&quot;</span>, <span class="hljs-string">&quot;Encrypted_C2_Payload&quot;</span>,  <span class="hljs-comment"># hex</span>
+    <span class="hljs-string">&quot;N3&quot;</span>, <span class="hljs-string">&quot;C3&quot;</span>,
+]
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Part1</span>:
+    N_common: <span class="hljs-built_in">int</span>
+    e1: <span class="hljs-built_in">int</span>
+    c1: <span class="hljs-built_in">int</span>
+    e2: <span class="hljs-built_in">int</span>
+    c2: <span class="hljs-built_in">int</span>
+
+<span class="hljs-meta">@dataclass</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Part2</span>:
+    N1: <span class="hljs-built_in">int</span>
+    C1: <span class="hljs-built_in">int</span>
+    N2: <span class="hljs-built_in">int</span>
+    EncC2_hex: <span class="hljs-built_in">str</span>
+    N3: <span class="hljs-built_in">int</span>
+    C3: <span class="hljs-built_in">int</span>
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">recv_until</span>(<span class="hljs-params">sock: socket.socket, needle: <span class="hljs-built_in">bytes</span></span>) -&gt; <span class="hljs-built_in">bytes</span>:
+    data = <span class="hljs-string">b&quot;&quot;</span>
+    <span class="hljs-keyword">while</span> needle <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> data:
+        chunk = sock.<span class="hljs-title function_ invoke__">recv</span>(<span class="hljs-number">4096</span>)
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> chunk:
+            <span class="hljs-keyword">break</span>
+        data += chunk
+    <span class="hljs-keyword">return</span> data
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">parse_banner</span>(<span class="hljs-params">text: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-type">Tuple</span>[Part1, Part2]:
+    <span class="hljs-comment"># Extract integers and hex payload via regex robustly</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">grab</span>(<span class="hljs-params">name: <span class="hljs-built_in">str</span>, pattern: <span class="hljs-built_in">str</span>, cast=<span class="hljs-built_in">int</span></span>):
+        m = re.<span class="hljs-title function_ invoke__">search</span>(pattern, text)
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> m:
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;Could not parse <span class="hljs-subst">{name}</span>&quot;</span>)
+        <span class="hljs-keyword">return</span> cast(m.<span class="hljs-title function_ invoke__">group</span>(<span class="hljs-number">1</span>))
+
+    N_common = grab(<span class="hljs-string">&quot;N_common&quot;</span>, <span class="hljs-string">r&quot;N_common\s*=\s*(\d+)&quot;</span>)
+    e1 = grab(<span class="hljs-string">&quot;e1&quot;</span>, <span class="hljs-string">r&quot;e1\s*=\s*(\d+)&quot;</span>)
+    c1 = grab(<span class="hljs-string">&quot;c1&quot;</span>, <span class="hljs-string">r&quot;c1\s*=\s*(\d+)&quot;</span>)
+    e2 = grab(<span class="hljs-string">&quot;e2&quot;</span>, <span class="hljs-string">r&quot;e2\s*=\s*(\d+)&quot;</span>)
+    c2 = grab(<span class="hljs-string">&quot;c2&quot;</span>, <span class="hljs-string">r&quot;c2\s*=\s*(\d+)&quot;</span>)
+
+    N1  = grab(<span class="hljs-string">&quot;N1&quot;</span>, <span class="hljs-string">r&quot;N1\s*=\s*(\d+)&quot;</span>)
+    C1  = grab(<span class="hljs-string">&quot;C1&quot;</span>, <span class="hljs-string">r&quot;C1\s*=\s*(\d+)&quot;</span>)
+    N2  = grab(<span class="hljs-string">&quot;N2&quot;</span>, <span class="hljs-string">r&quot;N2\s*=\s*(\d+)&quot;</span>)
+    EncC2_hex = grab(<span class="hljs-string">&quot;Encrypted_C2_Payload&quot;</span>, <span class="hljs-string">r&quot;Encrypted_C2_Payload\s*\(HEX\)\s*=\s*([0-9a-fA-F]+)&quot;</span>, <span class="hljs-built_in">str</span>)
+    N3  = grab(<span class="hljs-string">&quot;N3&quot;</span>, <span class="hljs-string">r&quot;N3\s*=\s*(\d+)&quot;</span>)
+    C3  = grab(<span class="hljs-string">&quot;C3&quot;</span>, <span class="hljs-string">r&quot;C3\s*=\s*(\d+)&quot;</span>)
+
+    <span class="hljs-keyword">return</span> Part1(N_common, e1, c1, e2, c2), Part2(N1, C1, N2, EncC2_hex, N3, C3)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">egcd</span>(<span class="hljs-params">a: <span class="hljs-built_in">int</span>, b: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">tuple</span>:
+    <span class="hljs-string">&quot;&quot;&quot;
+    Iterative extended gcd.
+    Returns (g, x, y) such that g = gcd(a,b) and a*x + b*y = g.
+    &quot;&quot;&quot;</span>
+    a0, b0 = a, b
+    x0, x1 = <span class="hljs-number">1</span>, <span class="hljs-number">0</span>
+    y0, y1 = <span class="hljs-number">0</span>, <span class="hljs-number">1</span>
+    <span class="hljs-keyword">while</span> b0 != <span class="hljs-number">0</span>:
+        q = a0 // b0
+        a0, b0, x0, x1, y0, y1 = b0, a0 - q * b0, x1, x0 - q * x1, y1, y0 - q * y1
+    <span class="hljs-keyword">return</span> a0, x0, y0
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">invmod</span>(<span class="hljs-params">a: <span class="hljs-built_in">int</span>, n: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-string">&quot;&quot;&quot;
+    Modular inverse using iterative egcd. Raises ValueError if inverse doesn&#x27;t exist.
+    &quot;&quot;&quot;</span>
+    <span class="hljs-keyword">if</span> n &lt;= <span class="hljs-number">0</span>:
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;modulus must be positive&quot;</span>)
+    g, x, _ = egcd(a % n, n)
+    <span class="hljs-keyword">if</span> g != <span class="hljs-number">1</span>:
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;Inverse does not exist (gcd != 1)&quot;</span>)
+    <span class="hljs-keyword">return</span> x % n
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">modexp_signed</span>(<span class="hljs-params">base: <span class="hljs-built_in">int</span>, exp: <span class="hljs-built_in">int</span>, mod: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-keyword">if</span> exp &gt;= <span class="hljs-number">0</span>:
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">pow</span>(base, exp, mod)
+    <span class="hljs-comment"># base^(-k) mod n == inv(base)^k mod n</span>
+    inv = invmod(base % mod, mod)
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">pow</span>(inv, -exp, mod)
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">common_modulus_recover_key</span>(<span class="hljs-params">p1: Part1</span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-comment"># Given c1 = m^e1 mod n, c2 = m^e2 mod n, and gcd(e1,e2)=1</span>
+    <span class="hljs-comment"># Find a,b with a*e1 + b*e2 = 1 then m = c1^a * c2^b mod n</span>
+    g, a, b = egcd(p1.<span class="hljs-property">e1</span>, p1.<span class="hljs-property">e2</span>)
+    <span class="hljs-keyword">if</span> g != <span class="hljs-number">1</span>:
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;e1 and e2 must be coprime for common modulus attack&quot;</span>)
+    term1 = modexp_signed(p1.<span class="hljs-property">c1</span>, a, p1.<span class="hljs-property">N_common</span>)
+    term2 = modexp_signed(p1.<span class="hljs-property">c2</span>, b, p1.<span class="hljs-property">N_common</span>)
+    m = (term1 * term2) % p1.<span class="hljs-property">N_common</span>
+    <span class="hljs-keyword">return</span> m
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">crt_three</span>(<span class="hljs-params">c1: <span class="hljs-built_in">int</span>, n1: <span class="hljs-built_in">int</span>, c2: <span class="hljs-built_in">int</span>, n2: <span class="hljs-built_in">int</span>, c3: <span class="hljs-built_in">int</span>, n3: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-built_in">int</span>:
+    <span class="hljs-comment"># Combine using standard CRT, assuming pairwise coprime moduli</span>
+    <span class="hljs-keyword">from</span> math <span class="hljs-keyword">import</span> gcd
+    <span class="hljs-keyword">if</span> gcd(n1, n2) != <span class="hljs-number">1</span> <span class="hljs-keyword">or</span> gcd(n1, n3) != <span class="hljs-number">1</span> <span class="hljs-keyword">or</span> gcd(n2, n3) != <span class="hljs-number">1</span>:
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;Moduli are not pairwise coprime; CRT with 3-terms requires generalization&quot;</span>)
+
+    N = n1 * n2 * n3
+    N1 = N // n1
+    N2 = N // n2
+    N3 = N // n3
+
+    inv1 = invmod(N1 % n1, n1)
+    inv2 = invmod(N2 % n2, n2)
+    inv3 = invmod(N3 % n3, n3)
+
+    x = (c1 * N1 * inv1 + c2 * N2 * inv2 + c3 * N3 * inv3) % N
+    <span class="hljs-keyword">return</span> x, N
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">iroot_k</span>(<span class="hljs-params">n: <span class="hljs-built_in">int</span>, k: <span class="hljs-built_in">int</span></span>) -&gt; <span class="hljs-type">Tuple</span>[<span class="hljs-built_in">int</span>, <span class="hljs-built_in">bool</span>]:
+    <span class="hljs-comment"># Integer k-th root via binary search</span>
+    <span class="hljs-keyword">if</span> n &lt; <span class="hljs-number">0</span>:
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;iroot_k only supports non-negative n&quot;</span>)
+    lo, hi = <span class="hljs-number">0</span>, <span class="hljs-number">1</span>
+    <span class="hljs-keyword">while</span> hi ** k &lt;= n:
+        hi &lt;&lt;= <span class="hljs-number">1</span>
+    <span class="hljs-keyword">while</span> lo &lt; hi:
+        mid = (lo + hi) // <span class="hljs-number">2</span>
+        p = mid ** k
+        <span class="hljs-keyword">if</span> p == n:
+            <span class="hljs-keyword">return</span> mid, <span class="hljs-literal">True</span>
+        <span class="hljs-keyword">if</span> p &lt; n:
+            lo = mid + <span class="hljs-number">1</span>
+        <span class="hljs-keyword">else</span>:
+            hi = mid
+    <span class="hljs-keyword">return</span> lo - <span class="hljs-number">1</span>, (lo - <span class="hljs-number">1</span>) ** k == n
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">main</span>():
+    <span class="hljs-comment"># 1) Connect and read the banner</span>
+    <span class="hljs-keyword">with</span> socket.<span class="hljs-title function_ invoke__">create_connection</span>((HOST, PORT), timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> s:
+        data = recv_until(s, <span class="hljs-string">b&quot;&gt; &quot;</span>)
+        text = data.<span class="hljs-title function_ invoke__">decode</span>(<span class="hljs-string">&quot;utf-8&quot;</span>, <span class="hljs-string">&quot;replace&quot;</span>)
+        <span class="hljs-comment"># print(text)  # Uncomment to inspect raw banner</span>
+
+        <span class="hljs-comment"># 2) Parse parameters</span>
+        p1, p2 = parse_banner(text)
+
+        <span class="hljs-comment"># 3) Recover AES session key via RSA common modulus attack</span>
+        aes_key_int = common_modulus_recover_key(p1)
+        <span class="hljs-comment"># Key is 16 random bytes; force big-endian width 16</span>
+        <span class="hljs-keyword">try</span>:
+            key_bytes = aes_key_int.<span class="hljs-title function_ invoke__">to_bytes</span>(<span class="hljs-number">16</span>, <span class="hljs-string">&quot;big&quot;</span>)
+        <span class="hljs-keyword">except</span> OverflowError:
+            <span class="hljs-comment"># If it is larger than 16 bytes, keep the least significant 16 bytes</span>
+            kb = aes_key_int.<span class="hljs-title function_ invoke__">to_bytes</span>((aes_key_int.<span class="hljs-title function_ invoke__">bit_length</span>() + <span class="hljs-number">7</span>) // <span class="hljs-number">8</span>, <span class="hljs-string">&quot;big&quot;</span>)
+            key_bytes = kb[-<span class="hljs-number">16</span>:]
+
+        <span class="hljs-comment"># 4) Decrypt the Embassy #2 payload to get C2 (the RSA e=3 ciphertext for N2)</span>
+        enc_c2 = <span class="hljs-built_in">bytes</span>.<span class="hljs-title function_ invoke__">fromhex</span>(p2.<span class="hljs-property">EncC2_hex</span>)
+        <span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(enc_c2) % <span class="hljs-number">16</span> != <span class="hljs-number">0</span>:
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;Encrypted_C2_Payload length not multiple of 16: <span class="hljs-subst">{<span class="hljs-built_in">len</span>(enc_c2)}</span>&quot;</span>)
+        cipher = AES.<span class="hljs-title function_ invoke__">new</span>(key_bytes, AES.<span class="hljs-property">MODE_ECB</span>)
+        padded_c2 = cipher.<span class="hljs-title function_ invoke__">decrypt</span>(enc_c2)
+        c2_broadcast = <span class="hljs-built_in">int</span>.<span class="hljs-title function_ invoke__">from_bytes</span>(padded_c2, <span class="hljs-string">&quot;big&quot;</span>)
+
+        <span class="hljs-comment"># 5) Håstad&#x27;s broadcast attack for e=3 using CRT</span>
+        x, N = crt_three(p2.<span class="hljs-property">C1</span>, p2.<span class="hljs-property">N1</span>, c2_broadcast, p2.<span class="hljs-property">N2</span>, p2.<span class="hljs-property">C3</span>, p2.<span class="hljs-property">N3</span>)
+        <span class="hljs-comment"># x == m^3 mod N; if m^3 &lt; N, then x == m^3 over integers</span>
+        m, exact = iroot_k(x, <span class="hljs-number">3</span>)
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> exact:
+            <span class="hljs-comment"># Try a couple of neighbors in case of off-by-one due to formatting</span>
+            found = <span class="hljs-literal">False</span>
+            <span class="hljs-keyword">for</span> delta <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(-<span class="hljs-number">5</span>, <span class="hljs-number">6</span>):
+                <span class="hljs-keyword">if</span> delta == <span class="hljs-number">0</span>:
+                    <span class="hljs-keyword">continue</span>
+                r, ok = iroot_k(x + delta, <span class="hljs-number">3</span>)
+                <span class="hljs-keyword">if</span> ok:
+                    m = r
+                    exact = <span class="hljs-literal">True</span>
+                    found = <span class="hljs-literal">True</span>
+                    <span class="hljs-keyword">break</span>
+            <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> found:
+                <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;Cube root not exact. Broadcast condition m^3 &lt; N may be violated.&quot;</span>)
+
+        flag_bytes = m.<span class="hljs-title function_ invoke__">to_bytes</span>((m.<span class="hljs-title function_ invoke__">bit_length</span>() + <span class="hljs-number">7</span>) // <span class="hljs-number">8</span>, <span class="hljs-string">&quot;big&quot;</span>)
+        <span class="hljs-comment"># The server compares raw bytes; print safely</span>
+        <span class="hljs-built_in">print</span>(flag_bytes)
+
+        <span class="hljs-comment"># 6) Optional: send it back to the service to verify</span>
+        s.<span class="hljs-title function_ invoke__">sendall</span>(flag_bytes + <span class="hljs-string">b&quot;\n&quot;</span>)
+        result = recv_until(s, <span class="hljs-string">b&quot;Connection&quot;</span>)
+        <span class="hljs-built_in">print</span>(result.<span class="hljs-title function_ invoke__">decode</span>(<span class="hljs-string">&quot;utf-8&quot;</span>, <span class="hljs-string">&quot;replace&quot;</span>))
+
+
+<span class="hljs-keyword">if</span> __name__ == <span class="hljs-string">&quot;__main__&quot;</span>:
+    main()</code></pre></div>
+<div class="code"><div class="bar"><span>output</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>b'n3xt{w0w_y0u_c0mb1n3d_tw0_d1ff3r3nt_rsa_4tt4cks!}'
+
+*** ASTOUNDING WORK, ANALYST! ***
+You are truly one of a kind. Protocol fully compromised.</code></pre></div>
+<p><strong>Flag:</strong> <code>n3xt{w0w_y0u_c0mb1n3d_tw0_d1ff3r3nt_rsa_4tt4cks!}</code></p>
+</div>
+<nav class="pager" aria-label="More from this section"><span></span><a href="/portfolio/writeups/n3xt-hidden-yet-bare/"><small>Next</small>Hidden, Yet Bare</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

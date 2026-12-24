@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RomCom (HTB Sherlocks) | Ha1qal</title>
+<meta name="description" content="Tracing a WinRAR path traversal (CVE-2025-8088) through the MFT and USN journal.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/sherlock-romcom/">
+<meta property="og:type" content="article"><meta property="og:title" content="RomCom (HTB Sherlocks) | Ha1qal"><meta property="og:description" content="Tracing a WinRAR path traversal (CVE-2025-8088) through the MFT and USN journal."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/sherlock-romcom/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article class="wide"><header><p class="meta"><a href="/portfolio/writeups/#sherlocks">HTB Sherlocks</a></p><h1>RomCom</h1><p class="lede">Tracing a WinRAR path traversal (CVE-2025-8088) through the MFT and USN journal.</p><p class="meta">Forensics<i></i><time datetime="2025-10-08">8 Oct 2025</time><i></i>1 min read</p></header>
+<details class="toc"><summary>On this page</summary><nav aria-label="On this page"><ol><li><a href="#task-1-what-is-the-cve-assigned-to-the-winrar-vulnerability-exploited-by-the-romcom-threat-group-in-2025">Task 1: What is the CVE assigned to the WinRAR vulnerability exploited by the RomCom threat group in 2025</a></li><li><a href="#task-2-what-is-the-nature-of-this-vulnerability">Task 2: What is the nature of this vulnerability</a></li><li><a href="#task-3-what-is-the-name-of-the-archive-file-under-susans-documents-folder-that-exploits-the-vulnerability-upon-opening-the-archive-file">Task 3: What is the name of the archive file under Susan's documents folder that exploits the vulnerability upon opening the archive file</a></li><li><a href="#task-4-when-was-the-archive-file-created-on-the-disk">Task 4: When was the archive file created on the disk</a></li><li><a href="#task-5-when-was-the-archive-file-opened">Task 5: When was the archive file opened</a></li><li><a href="#task-6-what-is-the-name-of-the-decoy-document-extracted-from-the-archive-file-meant-to-appear-legitimate-and-distract-the-user">Task 6: What is the name of the decoy document extracted from the archive file, meant to appear legitimate and distract the user</a></li><li><a href="#task-7-what-is-the-name-and-path-of-the-actual-backdoor-executable-dropped-by-the-archive-file">Task 7: What is the name and path of the actual backdoor executable dropped by the archive file</a></li><li><a href="#task-8-the-exploit-also-drops-a-file-to-facilitate-the-persistence-and-execution-of-the-backdoor-what-is-the-path-and-name-of-this-file">Task 8: The exploit also drops a file to facilitate the persistence and execution of the backdoor. What is the path and name of this file</a></li><li><a href="#task-9-what-is-the-associated-mitre-technique-id-discussed-in-the-previous-question">Task 9: What is the associated MITRE Technique ID discussed in the previous question</a></li><li><a href="#task-10-when-was-the-decoy-document-opened-by-the-end-user-thinking-it-to-be-a-legitimate-document">Task 10: When was the decoy document opened by the end user, thinking it to be a legitimate document</a></li></ol></nav></details><div class="prose">
+<p><a class="shot" href="/portfolio/assets/img/3d88bc29.webp"><img src="/portfolio/assets/img/3d88bc29.webp" width="1333" height="314" alt="Screenshot 1: RomCom" decoding="async"></a></p>
+<h2 id="tool-used"><a href="#tool-used">TOOL USED:</a></h2>
+<ul>
+<li>Timeline Explorer</li>
+<li>MFTECMD</li>
+</ul>
+<h3 id="task-1-what-is-the-cve-assigned-to-the-winrar-vulnerability-exploited-by-the-romcom-threat-group-in-2025"><a href="#task-1-what-is-the-cve-assigned-to-the-winrar-vulnerability-exploited-by-the-romcom-threat-group-in-2025">Task 1: What is the CVE assigned to the WinRAR vulnerability exploited by the RomCom threat group in 2025</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/f81534e4.webp"><img src="/portfolio/assets/img/f81534e4.webp" width="1019" height="427" alt="Screenshot 2: RomCom" loading="lazy" decoding="async"></a></p>
+<p><strong>Answer:</strong> CVE-2025-8088</p>
+<h3 id="task-2-what-is-the-nature-of-this-vulnerability"><a href="#task-2-what-is-the-nature-of-this-vulnerability">Task 2: What is the nature of this vulnerability</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/10275b47.webp"><img src="/portfolio/assets/img/10275b47.webp" width="272" height="70" alt="Screenshot 3: RomCom" loading="lazy" decoding="async"></a></p>
+<p><strong>Answer:</strong> Path Traversal</p>
+<h3 id="task-3-what-is-the-name-of-the-archive-file-under-susans-documents-folder-that-exploits-the-vulnerability-upon-opening-the-archive-file"><a href="#task-3-what-is-the-name-of-the-archive-file-under-susans-documents-folder-that-exploits-the-vulnerability-upon-opening-the-archive-file">Task 3: What is the name of the archive file under Susan&#39;s documents folder that exploits the vulnerability upon opening the archive file</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/3bccc31d.webp"><img src="/portfolio/assets/img/3bccc31d.webp" width="1271" height="380" alt="Screenshot 4: RomCom" loading="lazy" decoding="async"></a></p>
+<p><strong>Answer:</strong> Pathology-Department-Research-Records.rar</p>
+<h3 id="task-4-when-was-the-archive-file-created-on-the-disk"><a href="#task-4-when-was-the-archive-file-created-on-the-disk">Task 4: When was the archive file created on the disk</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/5735be96.webp"><img src="/portfolio/assets/img/5735be96.webp" width="1267" height="385" alt="Screenshot 5: RomCom" loading="lazy" decoding="async"></a></p>
+<p><strong>Answer:</strong> 2025-09-02 08:13:50</p>
+<h3 id="task-5-when-was-the-archive-file-opened"><a href="#task-5-when-was-the-archive-file-opened">Task 5: When was the archive file opened</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/42df15e6.webp"><img src="/portfolio/assets/img/42df15e6.webp" width="1241" height="49" alt="Screenshot 6: RomCom" loading="lazy" decoding="async"></a></p>
+<p>In USN Journal, filter .rar extension and thee for ObjectIDChange.<br><strong>Answer:</strong> 2025-09-02 08:14:04</p>
+<h3 id="task-6-what-is-the-name-of-the-decoy-document-extracted-from-the-archive-file-meant-to-appear-legitimate-and-distract-the-user"><a href="#task-6-what-is-the-name-of-the-decoy-document-extracted-from-the-archive-file-meant-to-appear-legitimate-and-distract-the-user">Task 6: What is the name of the decoy document extracted from the archive file, meant to appear legitimate and distract the user</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/c3ed7773.webp"><img src="/portfolio/assets/img/c3ed7773.webp" width="1266" height="393" alt="Screenshot 7: RomCom" loading="lazy" decoding="async"></a></p>
+<p><strong>Answer:</strong> Genotyping_Results_B57_Positive.pdf</p>
+<h3 id="task-7-what-is-the-name-and-path-of-the-actual-backdoor-executable-dropped-by-the-archive-file"><a href="#task-7-what-is-the-name-and-path-of-the-actual-backdoor-executable-dropped-by-the-archive-file">Task 7: What is the name and path of the actual backdoor executable dropped by the archive file</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/1f3df180.webp"><img src="/portfolio/assets/img/1f3df180.webp" width="1074" height="20" alt="Screenshot 8: RomCom" loading="lazy" decoding="async"></a></p>
+<p>Then go to mft to find full path.<br><strong>Answer:</strong> C:\Users\Susan\Appdata\Local\ApbxHelper.exe</p>
+<h3 id="task-8-the-exploit-also-drops-a-file-to-facilitate-the-persistence-and-execution-of-the-backdoor-what-is-the-path-and-name-of-this-file"><a href="#task-8-the-exploit-also-drops-a-file-to-facilitate-the-persistence-and-execution-of-the-backdoor-what-is-the-path-and-name-of-this-file">Task 8: The exploit also drops a file to facilitate the persistence and execution of the backdoor. What is the path and name of this file</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/3fe6face.webp"><img src="/portfolio/assets/img/3fe6face.webp" width="1252" height="77" alt="Screenshot 9: RomCom" loading="lazy" decoding="async"></a></p>
+<p>Filter the time towards the opened of the .rar file(2025-09-02 08:14:04) and see what files does it open next and search the full path in mft.<br><strong>Answer:</strong> C:\Users\Susan\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Display Settings.lnk</p>
+<h3 id="task-9-what-is-the-associated-mitre-technique-id-discussed-in-the-previous-question"><a href="#task-9-what-is-the-associated-mitre-technique-id-discussed-in-the-previous-question">Task 9: What is the associated MITRE Technique ID discussed in the previous question</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/ca56723f.webp"><img src="/portfolio/assets/img/ca56723f.webp" width="711" height="65" alt="Screenshot 10: RomCom" loading="lazy" decoding="async"></a></p>
+<p>I take T1547.009 because it is realted to .lnk file.<br><strong>Answer:</strong> T1547.009</p>
+<h3 id="task-10-when-was-the-decoy-document-opened-by-the-end-user-thinking-it-to-be-a-legitimate-document"><a href="#task-10-when-was-the-decoy-document-opened-by-the-end-user-thinking-it-to-be-a-legitimate-document">Task 10: When was the decoy document opened by the end user, thinking it to be a legitimate document</a></h3>
+<p><a class="shot" href="/portfolio/assets/img/619332fc.webp"><img src="/portfolio/assets/img/619332fc.webp" width="1268" height="298" alt="Screenshot 11: RomCom" loading="lazy" decoding="async"></a></p>
+<p>Filter in USNJ to genotyping and filter the time and see ObjectIDChange.<br><strong>Answer:</strong> 2025-09-02 08:15:05</p>
+</div>
+</article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

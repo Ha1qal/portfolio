@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uwusignatures (GreyCTF 2025) | Ha1qal</title>
+<meta name="description" content="A signature scheme that leaks its nonce, so we forge our own.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/grey-uwusignatures/">
+<meta property="og:type" content="article"><meta property="og:title" content="Uwusignatures (GreyCTF 2025) | Ha1qal"><meta property="og:description" content="A signature scheme that leaks its nonce, so we forge our own."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/grey-uwusignatures/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article class="wide"><header><p class="meta"><a href="/portfolio/writeups/#grey">GreyCTF 2025</a></p><h1>Uwusignatures</h1><p class="lede">A signature scheme that leaks its nonce, so we forge our own.</p><p class="meta">Crypto<i></i><time datetime="2025-06-06">6 Jun 2025</time><i></i>2 min read</p></header>
+<details class="toc"><summary>On this page</summary><nav aria-label="On this page"><ol><li><a href="#challenge-overview">Challenge Overview</a></li><li><a href="#signature-format">Signature Format</a></li><li><a href="#attack-explanation">Attack Explanation</a></li><li><a href="#exploit-script">Exploit Script</a></li></ol></nav></details><div class="prose">
+<p><a class="shot" href="/portfolio/assets/img/bceede77.webp"><img src="/portfolio/assets/img/bceede77.webp" width="491" height="463" alt="Screenshot 1: Uwusignatures" decoding="async"></a></p>
+<h2 id="challenge-overview"><a href="#challenge-overview">Challenge Overview</a></h2>
+<p>The challenge implements a variant of <strong>DSA (Digital Signature Algorithm)</strong> with some quirks:</p>
+<ul>
+<li>The private key <code>x</code> is unknown.</li>
+<li>The ephemeral key <code>k</code> used in the signatures is <strong>leaked</strong>.</li>
+<li>You&#39;re allowed to request <strong>two signatures</strong>, then you must <strong>forge</strong> a signature on the fixed message <code>&quot;gib flag pls uwu&quot;</code>.</li>
+</ul>
+<hr>
+<h2 id="signature-format"><a href="#signature-format">Signature Format</a></h2>
+<p>The server signs messages using the DSA-style signature:</p>
+<div class="code"><div class="bar"><span></span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>r = g^k mod p
+s = (H(m) - x*r) * k⁻¹ mod (p-1)</code></pre></div>
+<p>Where:</p>
+<ul>
+<li><code>H(m)</code> is the SHA-256 hash of the message (interpreted as an integer)</li>
+<li><code>g, p, y</code> are public DSA parameters</li>
+<li><code>x</code> is the private key</li>
+<li><code>k</code> is a random ephemeral nonce</li>
+</ul>
+<p>The server <strong>leaks <code>k</code></strong> and allows you to obtain 2 signatures, but you must use that information to recover <code>x</code>, then forge a signature.</p>
+<hr>
+<h2 id="attack-explanation"><a href="#attack-explanation">Attack Explanation</a></h2>
+<p>We use the leaked <code>k</code> and two collected signatures to recover <code>x</code>.</p>
+<p>Given:</p>
+<div class="code"><div class="bar"><span></span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>s1 = (H(m1) - x*r) * k⁻¹ mod (p-1)
+s2 = (H(m2) - x*r) * k⁻¹ mod (p-1)</code></pre></div>
+<p>Subtracting:</p>
+<div class="code"><div class="bar"><span></span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>s1 - s2 = (H(m1) - H(m2)) * k⁻¹ mod (p-1)
+→ s_diff = h_diff * k⁻¹ mod (p-1)
+→ k = h_diff * s_diff⁻¹ mod (p-1)</code></pre></div>
+<p>Once <code>k</code> is known, plug back into the equation to solve for <code>x</code>:</p>
+<div class="code"><div class="bar"><span></span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>x = (H(m1) - s1*k) * r⁻¹ mod (p-1)</code></pre></div>
+<h2 id="exploit-script"><a href="#exploit-script">Exploit Script</a></h2>
+<div class="code"><div class="bar"><span>python</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code><span class="hljs-keyword">from</span> Crypto.Random.random <span class="hljs-keyword">import</span> getrandbits
+<span class="hljs-keyword">from</span> pwn <span class="hljs-keyword">import</span> *
+<span class="hljs-keyword">from</span> Crypto.Util.number <span class="hljs-keyword">import</span> *
+<span class="hljs-keyword">import</span> hashlib
+<span class="hljs-keyword">import</span> json
+<span class="hljs-keyword">from</span> math <span class="hljs-keyword">import</span> gcd
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">hash_m</span>(<span class="hljs-params">m</span>):
+    sha = hashlib.<span class="hljs-title function_ invoke__">sha256</span>()
+    sha.<span class="hljs-title function_ invoke__">update</span>(long_to_bytes(m))
+    <span class="hljs-keyword">return</span> bytes_to_long(sha.<span class="hljs-title function_ invoke__">digest</span>())
+
+<span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
+    conn = remote(<span class="hljs-string">&quot;challs.nusgreyhats.org&quot;</span>, <span class="hljs-number">33301</span>)
+    <span class="hljs-keyword">try</span>:
+        conn.<span class="hljs-title function_ invoke__">recvuntil</span>(<span class="hljs-string">b&quot;Welcome&quot;</span>)
+
+        <span class="hljs-comment"># Read parameters</span>
+        <span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:
+            line = conn.<span class="hljs-title function_ invoke__">recvline</span>().<span class="hljs-title function_ invoke__">decode</span>().<span class="hljs-title function_ invoke__">strip</span>()
+            <span class="hljs-keyword">if</span> line.<span class="hljs-title function_ invoke__">startswith</span>(<span class="hljs-string">&quot;k:&quot;</span>):
+                k_val = <span class="hljs-built_in">int</span>(line.<span class="hljs-title function_ invoke__">split</span>(<span class="hljs-string">&quot;:&quot;</span>)[<span class="hljs-number">1</span>].<span class="hljs-title function_ invoke__">strip</span>())
+                <span class="hljs-keyword">break</span>
+            <span class="hljs-keyword">elif</span> <span class="hljs-built_in">len</span>(line.<span class="hljs-title function_ invoke__">split</span>()) == <span class="hljs-number">3</span>:
+                p_str, g_str, y_str = line.<span class="hljs-title function_ invoke__">split</span>()
+                p = <span class="hljs-built_in">int</span>(p_str)
+                g = <span class="hljs-built_in">int</span>(g_str)
+                y = <span class="hljs-built_in">int</span>(y_str)
+
+        <span class="hljs-comment"># Request two signatures</span>
+        msgs = [getrandbits(<span class="hljs-number">64</span>), getrandbits(<span class="hljs-number">64</span>)]
+        sigs = []
+        <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> msgs:
+            conn.<span class="hljs-title function_ invoke__">recvuntil</span>(<span class="hljs-string">b&quot;&gt; &quot;</span>)
+            conn.<span class="hljs-title function_ invoke__">sendline</span>(<span class="hljs-string">b&quot;2&quot;</span>)
+            conn.<span class="hljs-title function_ invoke__">recvuntil</span>(<span class="hljs-string">b&quot;Send me a message:&quot;</span>)
+            conn.<span class="hljs-title function_ invoke__">sendline</span>(json.<span class="hljs-title function_ invoke__">dumps</span>({<span class="hljs-string">&quot;m&quot;</span>: m}).<span class="hljs-title function_ invoke__">encode</span>())
+            s_line = conn.<span class="hljs-title function_ invoke__">recvline</span>().<span class="hljs-title function_ invoke__">decode</span>()
+            s_val = <span class="hljs-built_in">int</span>(s_line.<span class="hljs-title function_ invoke__">strip</span>().<span class="hljs-title function_ invoke__">split</span>()[-<span class="hljs-number">1</span>])
+            sigs.<span class="hljs-title function_ invoke__">append</span>((m, s_val))
+
+        <span class="hljs-comment"># Compute r</span>
+        r = <span class="hljs-built_in">pow</span>(g, k_val, p)
+        <span class="hljs-keyword">if</span> gcd(r, p - <span class="hljs-number">1</span>) != <span class="hljs-number">1</span>:
+            conn.<span class="hljs-title function_ invoke__">close</span>()
+            <span class="hljs-keyword">continue</span>  <span class="hljs-comment"># Retry if r is not invertible</span>
+
+        <span class="hljs-comment"># Recover private key x</span>
+        m1, s1 = sigs[<span class="hljs-number">0</span>]
+        m2, s2 = sigs[<span class="hljs-number">1</span>]
+        h1 = hash_m(m1)
+        h2 = hash_m(m2)
+        s_diff = (s1 - s2) % (p - <span class="hljs-number">1</span>)
+
+        <span class="hljs-keyword">if</span> gcd(s_diff, p - <span class="hljs-number">1</span>) != <span class="hljs-number">1</span>:
+            conn.<span class="hljs-title function_ invoke__">close</span>()
+            <span class="hljs-keyword">continue</span>
+
+        h_diff = (h1 - h2) % (p - <span class="hljs-number">1</span>)
+        k = (h_diff * inverse(s_diff, p - <span class="hljs-number">1</span>)) % (p - <span class="hljs-number">1</span>)
+        x = ((h1 - s1 * k) * inverse(r, p - <span class="hljs-number">1</span>)) % (p - <span class="hljs-number">1</span>)
+
+        <span class="hljs-comment"># Forge signature on the target message</span>
+        target_msg = <span class="hljs-string">b&quot;gib flag pls uwu&quot;</span>
+        m_target = bytes_to_long(target_msg)
+        h_target = hash_m(m_target)
+        s_forge = ((h_target - x * r) * inverse(k, p - <span class="hljs-number">1</span>)) % (p - <span class="hljs-number">1</span>)
+
+        <span class="hljs-comment"># Submit forged signature</span>
+        conn.<span class="hljs-title function_ invoke__">recvuntil</span>(<span class="hljs-string">b&quot;&gt; &quot;</span>)
+        conn.<span class="hljs-title function_ invoke__">sendline</span>(<span class="hljs-string">b&quot;1&quot;</span>)
+        conn.<span class="hljs-title function_ invoke__">recvuntil</span>(<span class="hljs-string">b&quot;Send me a message and a signature:&quot;</span>)
+        payload = {<span class="hljs-string">&quot;m&quot;</span>: m_target, <span class="hljs-string">&quot;r&quot;</span>: r, <span class="hljs-string">&quot;s&quot;</span>: s_forge}
+        conn.<span class="hljs-title function_ invoke__">sendline</span>(json.<span class="hljs-title function_ invoke__">dumps</span>(payload).<span class="hljs-title function_ invoke__">encode</span>())
+
+        <span class="hljs-comment"># Print flag</span>
+        <span class="hljs-built_in">print</span>(conn.<span class="hljs-title function_ invoke__">recvall</span>(timeout=<span class="hljs-number">5</span>).<span class="hljs-title function_ invoke__">decode</span>())
+        <span class="hljs-keyword">break</span>
+
+    <span class="hljs-keyword">except</span> EOFError:
+        conn.<span class="hljs-title function_ invoke__">close</span>()
+        <span class="hljs-keyword">continue</span>
+
+</code></pre></div>
+<p><code>grey{h_h_H_h0wd_y0u_Do_tH4T_OMO}</code></p>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/grey-idk/"><small>Previous</small>IDK</a><a href="/portfolio/writeups/grey-reversing-101/"><small>Next</small>Reversing 101</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

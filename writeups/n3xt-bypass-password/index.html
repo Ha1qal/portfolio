@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bypass Password (N3XT L3V3L CTF) | Ha1qal</title>
+<meta name="description" content="Unpacking a PyInstaller binary and reading the password from its bytecode.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/n3xt-bypass-password/">
+<meta property="og:type" content="article"><meta property="og:title" content="Bypass Password (N3XT L3V3L CTF) | Ha1qal"><meta property="og:description" content="Unpacking a PyInstaller binary and reading the password from its bytecode."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/n3xt-bypass-password/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article><header><p class="meta"><a href="/portfolio/writeups/#n3xt">N3XT L3V3L CTF</a></p><h1>Bypass Password</h1><p class="lede">Unpacking a PyInstaller binary and reading the password from its bytecode.</p><p class="meta">Reversing<i></i><time datetime="2025-08-26">26 Aug 2025</time><i></i>1 min read</p></header>
+<div class="prose">
+<p><a class="shot" href="/portfolio/assets/img/72c172fd.webp"><img src="/portfolio/assets/img/72c172fd.webp" width="591" height="508" alt="Screenshot 1: Bypass Password" decoding="async"></a></p>
+<p>Step 1:analyze the file</p>
+<p>I open in Ghidra but it seems there&#39;s no lead so I try to analyze using DIE and the binary file is compiled in python program</p>
+<p>Step 2:extract</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>.\pyinstxtractor.py .\gatekeeper
+pycdas chall.pyc</code></pre></div>
+<p>Step 3:analyze the code</p>
+<p>Further analyze it seems that the password is C0DE_1S_AW3S0ME so I run the binary and input the password and got the flag</p>
+<div class="code"><div class="bar"><span>bash</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code>✦ ❯ ./gatekeeper
+==============================
+      GATEKEEPER v1.0
+==============================
+[] Enter password to open the gate: C0DE_1S_AW3S0ME
+[*] Verifying Stage 1...
+[+] Stage 1 passed!
+[*] Verifying Stage 2 (Anti-Debugging)...
+[+] Anti-Debugging check passed.
+[*] Verifying static password parts...
+[+] All password checks passed!
+[*] Verifying Stage 3 (Cryptography)...
+[+] Decryption complete.
+
+========================================
+      THE GATE IS OPEN! FLAG ACQUIRED!
+========================================
+
+Your Flag is: n3xt{C0DE_1S_CHALLE^GE}</code></pre></div>
+<p><strong>Flag:</strong> <code>n3xt{C0DE_1S_CHALLE^GE}</code></p>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/n3xt-hidden-yet-bare/"><small>Previous</small>Hidden, Yet Bare</a><a href="/portfolio/writeups/n3xt-in-the-dark/"><small>Next</small>In the Dark for Light</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

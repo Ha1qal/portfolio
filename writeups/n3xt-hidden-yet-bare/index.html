@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hidden, Yet Bare (N3XT L3V3L CTF) | Ha1qal</title>
+<meta name="description" content="One message, one modulus, two exponents: a common modulus attack.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/n3xt-hidden-yet-bare/">
+<meta property="og:type" content="article"><meta property="og:title" content="Hidden, Yet Bare (N3XT L3V3L CTF) | Ha1qal"><meta property="og:description" content="One message, one modulus, two exponents: a common modulus attack."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/n3xt-hidden-yet-bare/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article><header><p class="meta"><a href="/portfolio/writeups/#n3xt">N3XT L3V3L CTF</a></p><h1>Hidden, Yet Bare</h1><p class="lede">One message, one modulus, two exponents: a common modulus attack.</p><p class="meta">Crypto<i></i><time datetime="2025-08-26">26 Aug 2025</time><i></i>1 min read</p></header>
+<div class="prose">
+<p><a class="shot" href="/portfolio/assets/img/72970322.webp"><img src="/portfolio/assets/img/72970322.webp" width="591" height="463" alt="Screenshot 1: Hidden, Yet Bare" decoding="async"></a></p>
+<div class="code"><div class="bar"><span>python</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> math
+
+n = <span class="hljs-number">18363834520154637409068651871130337547211955945097912227682758482254784938816280297335436727742659687922688888480538695438507837909813610303294585339150026713081868984296360083802649788199475494264585226690242964772526076944195629131257257784674081646123571182467981401676051240576402327849503455224740437142747520805090918194125334038743779643268230611019022057293315192767025669453805874177564353198561653103399125296983193494366842009730383776028058910659202106863526720518596213785934285859051598744086532520335893999918947390267212332247511640554005867605324990518753914168546633036564036768858795340262552756589</span>
+e1 = <span class="hljs-number">65537</span>
+c1 = <span class="hljs-number">14562522089852150821125508210135545458074611158977389667559481038834438249823933509585393122094844328236055650583918113794152058260558194915220514637383667334909755821427176713519389943319370196986848478108248485265431768930485423805704614919878254421262393909221642347835119289932304331444700471814580697004071039438497794729136993329202423493239583367936927314288456200625901493749835924886834195384159737889610522681242063983660629058377853441014849041540987872183594927207461927747681867324399091425455785829784455805483712416731010270655355148444753187154292761203054361676413883743718313867409006662548147198837</span>
+e2 = <span class="hljs-number">65539</span>
+c2 = <span class="hljs-number">3979216856150654301187386051900855660671497800967242127966280370244021511119919860225588481433426020682122649740757080068650307178319340000066466906380964884306380032939913635516480822379947764656457562903556124204220950188206609773512078395000053902584021723126609271959741074157521021675636658234917615791280226138708785033216836942161701318878289087484832625471505707844396232832778571967385940422529601740032326778244362235565854140109513748257298775377728938519156357075941139254619101981740001709272342321240414494122767841166460272915540818639804538037319832812872720795439421496838956584813039846038453424599</span>
+
+<span class="hljs-comment"># Compute a and b such that a*e1 + b*e2 = 1</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">extended_gcd</span>(<span class="hljs-params">a, b</span>):
+    <span class="hljs-keyword">if</span> b == <span class="hljs-number">0</span>:
+        <span class="hljs-keyword">return</span> (<span class="hljs-number">1</span>, <span class="hljs-number">0</span>, a)
+    <span class="hljs-keyword">else</span>:
+        x0, y0, g = extended_gcd(b, a % b)
+        x = y0
+        y = x0 - (a // b) * y0
+        <span class="hljs-keyword">return</span> (x, y, g)
+
+a, b, g = extended_gcd(e1, e2)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;a = <span class="hljs-subst">{a}</span>, b = <span class="hljs-subst">{b}</span>, gcd = <span class="hljs-subst">{g}</span>&quot;</span>)
+
+<span class="hljs-comment"># Since a or b might be negative, we need to handle negative exponents.</span>
+<span class="hljs-keyword">if</span> a &lt; <span class="hljs-number">0</span>:
+    <span class="hljs-comment"># Compute c1_inv = mod_inverse(c1, n) and then c1^a = (c1_inv)^(-a)</span>
+    c1_inv = <span class="hljs-built_in">pow</span>(c1, -<span class="hljs-number">1</span>, n)
+    part1 = <span class="hljs-built_in">pow</span>(c1_inv, -a, n)
+<span class="hljs-keyword">else</span>:
+    part1 = <span class="hljs-built_in">pow</span>(c1, a, n)
+
+<span class="hljs-keyword">if</span> b &lt; <span class="hljs-number">0</span>:
+    c2_inv = <span class="hljs-built_in">pow</span>(c2, -<span class="hljs-number">1</span>, n)
+    part2 = <span class="hljs-built_in">pow</span>(c2_inv, -b, n)
+<span class="hljs-keyword">else</span>:
+    part2 = <span class="hljs-built_in">pow</span>(c2, b, n)
+
+m = (part1 * part2) % n
+
+<span class="hljs-comment"># Convert the integer to bytes to get the flag</span>
+plaintext = m.<span class="hljs-title function_ invoke__">to_bytes</span>((m.<span class="hljs-title function_ invoke__">bit_length</span>() + <span class="hljs-number">7</span>) // <span class="hljs-number">8</span>, <span class="hljs-string">&#x27;big&#x27;</span>)
+<span class="hljs-built_in">print</span>(plaintext.<span class="hljs-title function_ invoke__">decode</span>())</code></pre></div>
+<p><strong>Flag:</strong> <code>n3xt{c0mm0n_m0dulus_is_a_c0mm0n_mist4k3}</code></p>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/n3xt-common-ground/"><small>Previous</small>Common Ground</a><a href="/portfolio/writeups/n3xt-bypass-password/"><small>Next</small>Bypass Password</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>

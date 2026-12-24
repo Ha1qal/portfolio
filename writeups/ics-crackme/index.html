@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crackme (ICS CTF) | Ha1qal</title>
+<meta name="description" content="Rebuilding a 52-byte buffer from constants and XORing it with 0x7F.">
+<meta name="theme-color" content="#0d111c">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ha1qal.github.io/portfolio/writeups/ics-crackme/">
+<meta property="og:type" content="article"><meta property="og:title" content="Crackme (ICS CTF) | Ha1qal"><meta property="og:description" content="Rebuilding a 52-byte buffer from constants and XORing it with 0x7F."><meta property="og:image" content="https://ha1qal.github.io/portfolio/assets/og.jpg"><meta property="og:url" content="https://ha1qal.github.io/portfolio/writeups/ics-crackme/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portfolio/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/portfolio/assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/portfolio/assets/site.2d4c7321.css">
+<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="/portfolio/feed.xml">
+<script src="/portfolio/assets/site.4e677d00.js" defer></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/portfolio/*/"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main"><a class="brand" href="/portfolio/"><img src="/portfolio/assets/icon.svg" width="26" height="26" alt="">Ha1qal</a><a href="/portfolio/writeups/" aria-current="page">Writeups</a><a href="/portfolio/notes/">Notes</a><a href="/portfolio/about/">About</a></nav></header>
+<main id="main">
+<article><header><p class="meta"><a href="/portfolio/writeups/#ics">ICS CTF</a></p><h1>Crackme</h1><p class="lede">Rebuilding a 52-byte buffer from constants and XORing it with 0x7F.</p><p class="meta">Reversing<i></i><time datetime="2025-07-01">1 Jul 2025</time><i></i>1 min read</p></header>
+<div class="prose">
+<p>Given a crackmes.exe file so I decompile using ida because I used Ghidra and it doesn&#39;t show any lead.</p>
+<p><a class="shot" href="/portfolio/assets/img/6d2afcc0.webp"><img src="/portfolio/assets/img/6d2afcc0.webp" width="606" height="609" alt="Screenshot 1: Crackme" decoding="async"></a></p>
+<p>In the binary, we see several hardcoded DWORD and QWORD values that are used to reconstruct a 52-byte buffer. These constants are written into a buffer named Destination, which is later XORed with 0x7F to produce the final decrypted output. The DWORDs represent 4-byte chunks and the QWORDs represent 8-byte chunks. They are not pointers to strings, but rather literal data used in the decryption process — likely forming the flag or a message after XOR decryption.</p>
+<p>So heres the script do et the flag</p>
+<div class="code"><div class="bar"><span>python</span><button type="button" hidden>Copy</button></div><pre tabindex="0"><code><span class="hljs-meta">&gt;&gt;&gt; </span><span class="hljs-keyword">from</span> struct <span class="hljs-keyword">import</span> pack
+<span class="hljs-meta">&gt;&gt;&gt; </span>
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf = <span class="hljs-string">b&quot;&quot;</span>
+<span class="hljs-meta">&gt;&gt;&gt; </span>
+<span class="hljs-meta">&gt;&gt;&gt; </span><span class="hljs-comment"># DWORDs</span>
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">403771452</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">168500749</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">369827347</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">1577849104</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>
+<span class="hljs-meta">&gt;&gt;&gt; </span><span class="hljs-comment"># QWORDs</span>
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;Q&quot;</span>, <span class="hljs-number">0x0F5F45181E13395F</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;Q&quot;</span>, <span class="hljs-number">0x4F19041216131A0D</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>
+<span class="hljs-meta">&gt;&gt;&gt; </span><span class="hljs-comment"># More DWORDs</span>
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">390602765</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">1326391372</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">537742344</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">1310726479</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>buf += pack(<span class="hljs-string">&quot;&lt;I&quot;</span>, <span class="hljs-number">38537551</span>)
+<span class="hljs-meta">&gt;&gt;&gt; </span>
+<span class="hljs-meta">&gt;&gt;&gt; </span><span class="hljs-comment"># XOR with 0x7F</span>
+<span class="hljs-meta">&gt;&gt;&gt; </span>decrypted = <span class="hljs-built_in">bytes</span>([b ^ <span class="hljs-number">0x7F</span> <span class="hljs-keyword">for</span> b <span class="hljs-keyword">in</span> buf])
+<span class="hljs-meta">&gt;&gt;&gt; </span><span class="hljs-built_in">print</span>(decrypted.<span class="hljs-title function_ invoke__">decode</span>(errors=<span class="hljs-string">&#x27;ignore&#x27;</span>))
+Congratulations! Flag: prelim{f0r_7h3_p0w3r_0f_10v3}</code></pre></div>
+</div>
+<nav class="pager" aria-label="More from this section"><a href="/portfolio/writeups/ics-mindfulness/"><small>Previous</small>Mindfulness</a><a href="/portfolio/writeups/ics-babyweb/"><small>Next</small>Babyweb</a></nav></article>
+</main>
+<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="/portfolio/feed.xml">RSS</a></p></footer>
+</body>
+</html>
