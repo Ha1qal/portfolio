@@ -32,7 +32,7 @@ const cursor = async (name, svg) => {
 const ARROW = (await cursor('arrow', arrow))(3, 3), PAW = (await cursor('paw', paw))(13, 3);
 const css = fs.readFileSync(at('src/site.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').replace('ARROW', ARROW).replace('PAW', PAW).replace('FONT', `${BASE}assets/zen-maru-700.woff2`);
 const js = fs.readFileSync(at('src/site.js'), 'utf8');
-const CSS = `assets/site.${hash(css)}.css`, JS = `assets/site.${hash(js)}.js`, SCENE = `assets/night.${hash(scene)}.svg`;
+const CSS = `assets/site.${hash(css)}.css`, JS = `assets/site.${hash(js)}.js`, SCENE = `assets/scene.${hash(scene)}.svg`;
 write(CSS, css); write(JS, js); write(SCENE, scene);
 write('assets/zen-maru-700.woff2', fs.readFileSync(at('node_modules/@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2')));
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1a2140"/><circle cx="16" cy="15" r="11" fill="#ffc39c"/><path fill="#0a0c17" d="M7 32c-1-8 1-12 4-14-1-3-1-6 0-9l3 3h4l3-3c1 3 1 6 0 9 3 2 5 6 4 14z"/></svg>`;
@@ -170,7 +170,7 @@ add('', {
   title: 'Raja Haiqal | Cybersecurity Portfolio',
   desc: 'Aspiring Red Teamer and Network Security Engineer. CTF and Hack The Box writeups, projects and malware analysis notes.',
   head: `<link rel="preload" href="${BASE}${SCENE}" as="image" type="image/svg+xml" fetchpriority="high">\n`,
-  hero: `<section class="hero"><img src="${BASE}${SCENE}" width="1600" height="720" alt="Illustration: someone in cat-ear headphones and their cat, sitting on a rooftop, looking at the moon over Kuala Lumpur."><div><p class="tag">Security Operator Profile</p><h1>Raja Haiqal<span>Cybersecurity Portfolio</span></h1><p class="focus">Focused on <b id="focus">Threat Labs and Writeups</b></p><p>Aspiring Red Teamer and Network Security Engineer with hands-on internship experience in infrastructure support, virtualization, and endpoint security operations. I actively compete in CTFs and document attack paths, detection insights, and remediation notes through structured writeups and walkthroughs.</p><p class="cta"><a class="btn" href="${BASE}writeups/">Open Writeups</a><a class="btn alt" href="${BASE}notes/malware-notes/">Open Malware Lab</a><a class="btn alt" href="#projects">See Projects</a></p></div></section>\n`,
+  hero: `<section class="hero"><img src="${BASE}${SCENE}" width="1600" height="720" alt="Illustration: a hooded figure with a glowing mint blade and their black cat, watching two suns set over a desert planet with starships overhead."><div><p class="tag">Security Operator Profile</p><h1>Raja Haiqal<span>Cybersecurity Portfolio</span></h1><p class="focus">Focused on <b id="focus">Threat Labs and Writeups</b></p><p>Aspiring Red Teamer and Network Security Engineer with hands-on internship experience in infrastructure support, virtualization, and endpoint security operations. I actively compete in CTFs and document attack paths, detection insights, and remediation notes through structured writeups and walkthroughs.</p><p class="cta"><a class="btn" href="${BASE}writeups/">Open Writeups</a><a class="btn alt" href="${BASE}notes/malware-notes/">Open Malware Lab</a><a class="btn alt" href="#projects">See Projects</a></p></div></section>\n`,
   body: `${fs.readFileSync(at('src/home.html'), 'utf8')}<section><h2>Latest Writeups</h2><ul class="list">${newest.slice(0, 6).map((p) => row(p, true)).join('')}</ul><p class="more"><a href="${BASE}writeups/">Browse all writeups</a></p></section>`,
 });
 
