@@ -56,3 +56,24 @@ if (form) {
   apply();
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
+
+const focus = document.getElementById('focus');
+if (focus) {
+  const words = ['Threat Labs and Writeups', 'HTB Attack Paths', 'CTF Exploitation Notes', 'SOC and Blue Team Mindset', 'Network Defense'];
+  let i = 0;
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    setInterval(() => { if (!document.hidden) focus.textContent = words[i = (i + 1) % words.length]; }, 2600);
+
+  const quotes = [
+    ['The signal is the truth. The noise is what distracts us from the truth.', 'Nate Silver'],
+    ['Security is always excessive until it is not enough.', 'Robbie Sinclair'],
+    ['If you know the enemy and know yourself, you need not fear the result of a hundred battles.', 'Sun Tzu'],
+    ['The quieter you become, the more you are able to hear.', 'Rumi'],
+    ['In God we trust. All others must bring data.', 'W. Edwards Deming'],
+    ['An ounce of prevention is worth a pound of cure.', 'Benjamin Franklin'],
+  ];
+  const [text, author] = quotes[Math.floor(Math.random() * quotes.length)];
+  const box = document.getElementById('quote');
+  box.querySelector('p').textContent = `"${text}"`;
+  box.querySelector('cite').textContent = author;
+}

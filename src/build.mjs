@@ -111,7 +111,7 @@ async function render(post) {
 }
 
 /* ---------- templates ---------- */
-const NAV = [['writeups/', 'Writeups'], ['notes/', 'Notes'], ['about/', 'About']];
+const NAV = [['#about', 'About'], ['#projects', 'Projects'], ['writeups/', 'Writeups'], ['notes/', 'Notes']];
 const page = ({ url, title, desc, body, active, hero = '', type = 'website', head = '' }) => `<!doctype html>
 <html lang="en">
 <head>
@@ -126,17 +126,17 @@ ${url === null ? '' : `<link rel="canonical" href="${ORIGIN}${BASE}${url}">\n`}<
 <link rel="icon" href="${BASE}assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="${BASE}assets/zen-maru-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${BASE}${CSS}">
-<link rel="alternate" type="application/rss+xml" title="Ha1qal" href="${BASE}feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Raja Haiqal" href="${BASE}feed.xml">
 ${head}<script src="${BASE}${JS}" defer></script>
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"${BASE}*/"},"eagerness":"moderate"}]}</script>
 </head>
 <body${hero ? ' class="home"' : ''}>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><nav aria-label="Main"><a class="brand" href="${BASE}"><img src="${BASE}assets/icon.svg" width="26" height="26" alt="">Ha1qal</a>${NAV.map(([h, n]) => `<a href="${BASE}${h}"${active === n ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav></header>
+<header class="top"><nav aria-label="Main"><a class="brand" href="${BASE}"><img src="${BASE}assets/icon.svg" width="26" height="26" alt="">Raja Haiqal</a>${NAV.map(([h, n]) => `<a href="${BASE}${h}"${active === n ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav></header>
 ${hero}<main id="main">
 ${body}
 </main>
-<footer><p>Raja Haiqal</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="${BASE}feed.xml">RSS</a></p></footer>
+<footer><p>Raja Haiqal | Cybersecurity Portfolio</p><p><a href="https://github.com/Ha1qal">GitHub</a><a href="https://www.linkedin.com/in/raja-haiqal">LinkedIn</a><a href="${BASE}feed.xml">RSS</a></p></footer>
 </body>
 </html>
 `;
@@ -158,17 +158,16 @@ const site = [];
 const add = (url, opts) => { site.push(url); write(`${url}index.html`, page({ url, ...opts })); };
 
 add('', {
-  title: 'Ha1qal: CTF writeups and security notes',
-  desc: 'CTF and Hack The Box writeups, pwn notes and malware analysis by Raja Haiqal.',
+  title: 'Raja Haiqal | Cybersecurity Portfolio',
+  desc: 'Aspiring Blue Team and Network Security Engineer. CTF and Hack The Box writeups, projects and malware analysis notes.',
   head: `<link rel="preload" href="${BASE}${SCENE}" as="image" type="image/svg+xml" fetchpriority="high">\n`,
-  hero: `<section class="hero"><img src="${BASE}${SCENE}" width="1600" height="720" alt="Illustration: someone in cat-ear headphones and their cat, sitting on a rooftop, looking at the moon over Kuala Lumpur."><div><h1>Up late,<br>chasing flags.</h1><p>I'm Raja Haiqal, a network security student from Ampang. These are my CTF and Hack The Box writeups.</p><p><a class="btn" href="${BASE}writeups/">Read the writeups</a></p></div></section>\n`,
-  body: `<section><h2>Latest</h2><ul class="list">${newest.slice(0, 7).map((p) => row(p, true)).join('')}</ul><p class="more"><a href="${BASE}writeups/">All ${posts.length} writeups</a></p></section>
-<section><h2>By event</h2><ul class="events">${events.map((e) => `<li><a href="${e.posts.length === 1 ? BASE + e.posts[0].url : `${BASE}writeups/#${e.id}`}"><b>${esc(e.name)}</b><span>${e.posts[0].pdf ? 'PDF' : `${e.posts.length} ${e.posts.length === 1 ? 'writeup' : 'writeups'}`}</span></a></li>`).join('')}</ul></section>`,
+  hero: `<section class="hero"><img src="${BASE}${SCENE}" width="1600" height="720" alt="Illustration: someone in cat-ear headphones and their cat, sitting on a rooftop, looking at the moon over Kuala Lumpur."><div><p class="tag">Security Operator Profile</p><h1>Raja Haiqal<span>Cybersecurity Portfolio</span></h1><p class="focus">Focused on <b id="focus">Threat Labs and Writeups</b></p><p>Aspiring Blue Team and Network Security Engineer with hands-on internship experience in infrastructure support, virtualization, and endpoint security operations. I actively compete in CTFs and document attack paths, detection insights, and remediation notes through structured writeups and walkthroughs.</p><p class="cta"><a class="btn" href="${BASE}writeups/">Open Writeups</a><a class="btn alt" href="${BASE}notes/malware-notes/">Open Malware Lab</a><a class="btn alt" href="#projects">See Projects</a></p></div></section>\n`,
+  body: `${fs.readFileSync(at('src/home.html'), 'utf8')}<section><h2>Latest Writeups</h2><ul class="list">${newest.slice(0, 6).map((p) => row(p, true)).join('')}</ul><p class="more"><a href="${BASE}writeups/">Browse all writeups</a></p></section>`,
 });
 
 const cats = [...new Set(posts.map((p) => p.category))].map((c) => [c, posts.filter((p) => p.category === c).length]).sort((a, b) => b[1] - a[1]);
 add('writeups/', {
-  title: 'Writeups | Ha1qal', active: 'Writeups',
+  title: 'Writeups | Raja Haiqal', active: 'Writeups',
   desc: `${posts.length} CTF and Hack The Box writeups, grouped by event.`,
   body: `<h1>Writeups</h1>
 <noscript><style>#filter{display:none}</style></noscript><form id="filter" role="search"><input type="search" id="q" placeholder="Search ${posts.length} writeups" aria-label="Search writeups" autocomplete="off"><div class="chips" role="group" aria-label="Category"><button type="button" aria-pressed="true" data-f="">All</button>${cats.map(([c, n]) => `<button type="button" aria-pressed="false" data-f="${c}">${c} <small>${n}</small></button>`).join('')}</div><p id="count" role="status"></p></form>
@@ -176,14 +175,10 @@ ${events.map((e) => `<section class="group" id="${e.id}"><h2>${esc(e.name)}</h2>
 });
 
 add('notes/', {
-  title: 'Notes | Ha1qal', active: 'Notes', desc: 'Cheat sheets for pwn and malware analysis.',
+  title: 'Notes | Raja Haiqal', active: 'Notes', desc: 'Cheat sheets for pwn and malware analysis.',
   body: `<h1>Notes</h1><p class="lede">Cheat sheets I keep open while solving.</p><ul class="list">${notes.map((p) => row(p, true)).join('')}</ul>`,
 });
 
-add('about/', {
-  title: 'About | Ha1qal', active: 'About', desc: 'Raja Muhammad Haiqal Shah: network security student and CTF player from Ampang, Malaysia.',
-  body: fs.readFileSync(at('src/about.html'), 'utf8'),
-});
 
 for (const list of [...events.map((e) => e.posts), notes]) {
   const readable = list.filter((p) => !p.pdf);
@@ -195,7 +190,7 @@ for (const list of [...events.map((e) => e.posts), notes]) {
     const prev = readable[i - 1], next = readable[i + 1];
     const section = p.event ? `<a href="${BASE}writeups/#${p.event.id}">${esc(p.event.name)}</a>` : `<a href="${BASE}notes/">Notes</a>`;
     add(p.url, {
-      title: `${p.title}${p.event ? ` (${p.event.name})` : ''} | Ha1qal`, desc: p.summary, type: 'article', active: p.event ? 'Writeups' : 'Notes',
+      title: `${p.title}${p.event ? ` (${p.event.name})` : ''} | Raja Haiqal`, desc: p.summary, type: 'article', active: p.event ? 'Writeups' : 'Notes',
       body: `<article${hasToc ? ' class="wide"' : ''}><header><p class="meta">${section}</p><h1>${esc(p.title)}</h1><p class="lede">${esc(p.summary)}</p><p class="meta">${p.event ? `${p.category}<i></i>` : ''}<time datetime="${p.date}">${day(p.date)}</time><i></i>${mins} min read</p></header>
 ${hasToc ? `<details class="toc"><summary>On this page</summary><nav aria-label="On this page"><ol>${links}</ol></nav></details>` : ''}<div class="prose">
 ${html}</div>
@@ -205,11 +200,11 @@ ${prev || next ? `<nav class="pager" aria-label="More from this section">${prev 
 }
 
 /* ---------- odds and ends ---------- */
-write('404.html', page({ url: null, title: 'Page not found | Ha1qal', desc: 'Page not found.', head: '<meta name="robots" content="noindex">\n', body: `<h1>No flag here</h1><p class="lede">That page doesn't exist, or it moved when the site was rebuilt.</p><p><a class="btn" href="${BASE}writeups/">Browse the writeups</a></p>` }));
-for (const [old, to] of [['writeups.html', 'writeups/'], ['malware.html', 'notes/malware-notes/']])
+write('404.html', page({ url: null, title: 'Page not found | Raja Haiqal', desc: 'Page not found.', head: '<meta name="robots" content="noindex">\n', body: `<h1>Page not found</h1><p class="lede">That page doesn't exist, or it moved when the site was rebuilt.</p><p><a class="btn" href="${BASE}writeups/">Browse the writeups</a></p>` }));
+for (const [old, to] of [['about/index.html', '#about'], ['writeups.html', 'writeups/'], ['malware.html', 'notes/malware-notes/']])
   write(old, `<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${ORIGIN}${BASE}${to}"><meta http-equiv="refresh" content="0;url=${BASE}${to}"><a href="${BASE}${to}">This page moved here</a>\n`);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${site.map((u) => `<url><loc>${ORIGIN}${BASE}${u}</loc></url>`).join('')}</urlset>\n`);
-write('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Ha1qal</title><link>${ORIGIN}${BASE}</link><description>CTF writeups and security notes</description>${newest.slice(0, 20).map((p) => `<item><title>${esc(p.title)}${p.event ? ` (${esc(p.event.name)})` : ''}</title><link>${ORIGIN}${BASE}${p.url}</link><guid>${ORIGIN}${BASE}${p.url}</guid><pubDate>${new Date(p.date).toUTCString()}</pubDate><description>${esc(p.summary)}</description></item>`).join('')}</channel></rss>\n`);
+write('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Raja Haiqal</title><link>${ORIGIN}${BASE}</link><description>CTF writeups and security notes</description>${newest.slice(0, 20).map((p) => `<item><title>${esc(p.title)}${p.event ? ` (${esc(p.event.name)})` : ''}</title><link>${ORIGIN}${BASE}${p.url}</link><guid>${ORIGIN}${BASE}${p.url}</guid><pubDate>${new Date(p.date).toUTCString()}</pubDate><description>${esc(p.summary)}</description></item>`).join('')}</channel></rss>\n`);
 write('.nojekyll', '');
 
 /* ---------- checks: broken links and leaked HTB flags fail the build ---------- */
