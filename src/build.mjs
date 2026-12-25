@@ -8,6 +8,7 @@ import hljs from 'highlight.js';
 import sharp from 'sharp';
 import { EVENTS, NOTES } from './posts.mjs';
 import { scene } from './scene.mjs';
+import { arrow, paw } from './cursors.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BASE = '/portfolio/';
@@ -21,7 +22,15 @@ const day = (iso) => new Date(iso + 'T00:00Z').toLocaleDateString('en-GB', { day
 for (const dir of ['assets', 'writeups', 'notes', 'about']) fs.rmSync(at(dir), { recursive: true, force: true });
 
 /* ---------- assets ---------- */
-const css = fs.readFileSync(at('src/site.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').replace('FONT', `${BASE}assets/zen-maru-700.woff2`);
+// SVG first, PNG for browsers that can't use SVG cursors (Safari)
+const cursor = async (name, svg) => {
+  const f = `assets/${name}.${hash(svg)}`;
+  write(`${f}.svg`, svg);
+  write(`${f}.png`, await sharp(Buffer.from(svg)).png().toBuffer());
+  return (x, y) => `url(${BASE}${f}.svg) ${x} ${y},url(${BASE}${f}.png) ${x} ${y}`;
+};
+const ARROW = (await cursor('arrow', arrow))(3, 3), PAW = (await cursor('paw', paw))(13, 3);
+const css = fs.readFileSync(at('src/site.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').replace('ARROW', ARROW).replace('PAW', PAW).replace('FONT', `${BASE}assets/zen-maru-700.woff2`);
 const js = fs.readFileSync(at('src/site.js'), 'utf8');
 const CSS = `assets/site.${hash(css)}.css`, JS = `assets/site.${hash(js)}.js`, SCENE = `assets/night.${hash(scene)}.svg`;
 write(CSS, css); write(JS, js); write(SCENE, scene);
